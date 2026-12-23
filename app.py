@@ -3,19 +3,22 @@ from flask import Flask, request, redirect
 from markupsafe import escape
 
 app = Flask(__name__)
-
 tasks = []
 
 @app.route("/", methods=["GET", "POST"])
 def home():
-
     if request.method == "POST":
         task = request.form.get("task", "").strip()
+        priority = request.form.get("priority", "Medium")
+
+        if priority not in ["High", "Medium", "Low"]:
+            priority = "Medium"
 
         if task:
             tasks.append({
                 "name": task,
-                "completed": False
+                "completed": False,
+                "priority": priority
             })
 
         return redirect("/")
@@ -27,9 +30,9 @@ def home():
     items = ""
 
     for i, task in enumerate(tasks):
-
         status = "Completed" if task["completed"] else "Pending"
         css = "completed" if task["completed"] else "pending"
+        priority = task.get("priority", "Medium").lower()
 
         action = (
             '<span class="done-label">✓ Completed</span>'
@@ -44,6 +47,10 @@ def home():
                 <div>
                     <h3 class="{css}">{escape(task['name'])}</h3>
                     <small>{status}</small>
+                    <br>
+                    <span class="priority {priority}">
+                        {task.get("priority", "Medium")} Priority
+                    </span>
                 </div>
             </div>
 
@@ -71,9 +78,7 @@ def home():
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <style>
-            * {{
-                box-sizing: border-box;
-            }}
+            * {{ box-sizing: border-box; }}
 
             body {{
                 margin: 0;
@@ -93,15 +98,8 @@ def home():
                 margin: auto;
             }}
 
-            header h1 {{
-                font-size: 30px;
-                margin: 0 0 10px;
-            }}
-
-            header p {{
-                margin: 0;
-                opacity: .9;
-            }}
+            header h1 {{ font-size: 30px; margin: 0 0 10px; }}
+            header p {{ margin: 0; opacity: .9; }}
 
             .container {{
                 max-width: 850px;
@@ -129,11 +127,7 @@ def home():
                 color: #6655d9;
             }}
 
-            .stat p {{
-                margin: 0;
-                color: #77738b;
-                font-size: 13px;
-            }}
+            .stat p {{ margin: 0; color: #77738b; font-size: 13px; }}
 
             .panel {{
                 background: white;
@@ -142,9 +136,7 @@ def home():
                 box-shadow: 0 5px 25px #25204b0c;
             }}
 
-            .panel h2 {{
-                margin-top: 0;
-            }}
+            .panel h2 {{ margin-top: 0; }}
 
             form {{
                 display: flex;
@@ -152,19 +144,18 @@ def home():
                 margin: 20px 0 30px;
             }}
 
-            input {{
-                flex: 1;
-                min-width: 0;
+            input, select {{
                 padding: 15px;
                 border: 1px solid #dedbea;
                 border-radius: 10px;
-                font-size: 15px;
+                font-size: 14px;
                 outline: none;
             }}
 
-            input:focus {{
-                border-color: #7967e5;
-            }}
+            input {{ flex: 1; min-width: 0; }}
+            select {{ background: white; color: #39344f; }}
+
+            input:focus, select:focus {{ border-color: #7967e5; }}
 
             button {{
                 border: none;
@@ -177,9 +168,7 @@ def home():
                 cursor: pointer;
             }}
 
-            button:hover {{
-                background: #5142c1;
-            }}
+            button:hover {{ background: #5142c1; }}
 
             .task-card {{
                 display: flex;
@@ -205,9 +194,7 @@ def home():
                 overflow-wrap: anywhere;
             }}
 
-            .task-info small {{
-                color: #89869a;
-            }}
+            .task-info small {{ color: #89869a; }}
 
             .task-dot {{
                 width: 11px;
@@ -216,21 +203,23 @@ def home():
                 flex-shrink: 0;
             }}
 
-            .pending {{
-                color: #dc9630;
+            .pending {{ color: #dc9630; }}
+            .completed {{ color: #269d72; }}
+            .task-dot.pending {{ background: #e9a43c; }}
+            .task-dot.completed {{ background: #269d72; }}
+
+            .priority {{
+                display: inline-block;
+                margin-top: 7px;
+                padding: 5px 9px;
+                border-radius: 20px;
+                font-size: 11px;
+                font-weight: bold;
             }}
 
-            .completed {{
-                color: #269d72;
-            }}
-
-            .task-dot.pending {{
-                background: #e9a43c;
-            }}
-
-            .task-dot.completed {{
-                background: #269d72;
-            }}
+            .priority.high {{ background: #ffe4e5; color: #d43f50; }}
+            .priority.medium {{ background: #fff1d8; color: #b77916; }}
+            .priority.low {{ background: #e1f7eb; color: #21865e; }}
 
             .actions {{
                 display: flex;
@@ -246,20 +235,9 @@ def home():
                 border-radius: 8px;
             }}
 
-            .complete-btn {{
-                color: #21865e;
-                background: #e8f8f0;
-            }}
-
-            .done-label {{
-                color: #21865e;
-                font-size: 12px;
-            }}
-
-            .delete-btn {{
-                color: #d44d5c;
-                background: #fff0f1;
-            }}
+            .complete-btn {{ color: #21865e; background: #e8f8f0; }}
+            .done-label {{ color: #21865e; font-size: 12px; }}
+            .delete-btn {{ color: #d44d5c; background: #fff0f1; }}
 
             .empty {{
                 text-align: center;
@@ -267,13 +245,8 @@ def home():
                 color: #89869a;
             }}
 
-            .empty-icon {{
-                font-size: 40px;
-            }}
-
-            .empty h3 {{
-                color: #39344f;
-            }}
+            .empty-icon {{ font-size: 40px; }}
+            .empty h3 {{ color: #39344f; }}
 
             footer {{
                 text-align: center;
@@ -283,34 +256,13 @@ def home():
             }}
 
             @media(max-width: 550px) {{
-                .stats {{
-                    gap: 8px;
-                }}
-
-                .stat {{
-                    padding: 14px 9px;
-                }}
-
-                .stat h2 {{
-                    font-size: 22px;
-                }}
-
-                .stat p {{
-                    font-size: 11px;
-                }}
-
-                .panel {{
-                    padding: 18px;
-                }}
-
-                form {{
-                    flex-direction: column;
-                }}
-
-                button {{
-                    padding: 14px;
-                }}
-
+                .stats {{ gap: 8px; }}
+                .stat {{ padding: 14px 9px; }}
+                .stat h2 {{ font-size: 22px; }}
+                .stat p {{ font-size: 11px; }}
+                .panel {{ padding: 18px; }}
+                form {{ flex-direction: column; }}
+                button {{ padding: 14px; }}
                 .task-card {{
                     align-items: flex-start;
                     flex-direction: column;
@@ -320,7 +272,6 @@ def home():
     </head>
 
     <body>
-
         <header>
             <div class="header-content">
                 <h1>🎓 Student Task Tracker</h1>
@@ -329,18 +280,15 @@ def home():
         </header>
 
         <div class="container">
-
             <div class="stats">
                 <div class="stat">
                     <h2>{total}</h2>
                     <p>Total Tasks</p>
                 </div>
-
                 <div class="stat">
                     <h2>{pending}</h2>
                     <p>Pending Tasks</p>
                 </div>
-
                 <div class="stat">
                     <h2>{completed}</h2>
                     <p>Completed Tasks</p>
@@ -348,31 +296,31 @@ def home():
             </div>
 
             <div class="panel">
-
                 <h2>My Tasks 📝</h2>
                 <p style="color:#89869a;font-size:14px">
                     What would you like to accomplish today?
                 </p>
 
                 <form method="POST">
-                    <input
-                        type="text"
-                        name="task"
-                        placeholder="Enter your task..."
-                        required
-                    >
+                    <input type="text" name="task"
+                        placeholder="Enter your task..." required>
+
+                    <select name="priority">
+                        <option value="High">High Priority</option>
+                        <option value="Medium" selected>Medium Priority</option>
+                        <option value="Low">Low Priority</option>
+                    </select>
+
                     <button type="submit">+ Add Task</button>
                 </form>
 
                 {items}
-
             </div>
         </div>
 
         <footer>
             Student Task Tracker | Stay organized and productive 💜
         </footer>
-
     </body>
     </html>
     """
@@ -393,4 +341,4 @@ def delete(index):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5001)
+    app.run(host="0.0.0.0", port=5002)
